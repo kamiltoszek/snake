@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Snake</title>
+<meta name="theme-color" content="#2a2d33">
+<meta name="description" content="Klasyczny Snake na telefon, działa offline">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Snake">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: zabawka do kieszeni, ciepła i konkretna
+   IDEA: kieszonkowa konsola z ciekłokrystalicznym ekranem
+   PICTURE: plansza LCD w plastikowej obudowie, gra na pierwszym ekranie
+   COLOUR+TYPE: grafitowa obudowa, groszkowy LCD, czerwony przycisk akcji; Silkscreen
+   LAYOUT: jedna kolumna: wynik, ekran, krzyżak + przyciski */
+:root{color-scheme:light dark;--bg:light-dark(#e9e6df,#121315);--case:light-dark(#2a2d33,#2a2d33);--case2:light-dark(#3a3e46,#3a3e46);--lcd:#c4cf9a;--lcd2:#b3bf86;--px:#27331c;--px2:#6d7a4b;--acc:#e2463a;--ink:light-dark(#1d1f23,#e9e6df)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Silkscreen,ui-monospace,monospace;overflow:hidden;display:flex;justify-content:center;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.dev{width:min(96vw,440px);max-height:100dvh;padding:14px 16px 18px;background:linear-gradient(160deg,var(--case2),var(--case) 55%);border-radius:22px 22px 46px 22px;box-shadow:0 18px 40px #0005,inset 0 2px 0 #ffffff1a,inset 0 -4px 0 #0004;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:center;color:#cfd3c0;font-size:13px;padding:0 4px}
+.top b{color:#fff;font-size:17px;font-weight:700}
+.bez{background:#15171a;border-radius:10px 10px 26px 10px;padding:10px;box-shadow:inset 0 2px 6px #000}
+.scr{position:relative;aspect-ratio:1;width:min(100%,calc(100dvh - 330px));min-width:220px;margin:0 auto;background:var(--lcd);border-radius:4px;overflow:hidden}
+.scr canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--px);background:#c4cf9ae6;padding:16px}
+.ov[hidden]{display:none}
+.ov h1{margin:0;font-size:clamp(30px,10vw,44px);line-height:1.05;font-weight:700}
+.ov p{margin:0;font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.opts button{background:none;border:2px solid var(--px);color:var(--px);padding:8px 10px;min-height:40px;border-radius:4px;font-size:13px}
+.opts button[aria-pressed=true]{background:var(--px);color:var(--lcd)}
+.go{background:var(--px)!important;color:var(--lcd)!important;border:0;padding:12px 22px;min-height:46px;border-radius:4px;font-size:16px}
+</style>
+<div class="dev">
+  <div class="top"><span>wynik <b id="sc">0</b></span><span>rekord <b id="hi">0</b></span></div>
+  <div class="bez">
+    <div class="scr" id="scr">
+      <canvas id="cv"></canvas>
+      <div class="ov" id="ov">
+        <h1 id="ovT">SNAKE</h1>
+        <p id="ovP">przesuwaj palcem po ekranie albo używaj krzyżaka</p>
+        <div class="opts" id="spd" role="group" aria-label="Prędkość">
+          <button data-v="0">wolno</button><button data-v="1">normalnie</button><button data-v="2">szybko</button>
+        </div>
+        <div class="opts" id="wal" role="group" aria-label="Ściany">
+          <button data-v="1">ściany</button><button data-v="0">bez ścian</button>
+        </div>
+        <button class="go" id="go">graj</button>
+      </div>
+    </div>
+  </div>
+<style>
+.pad{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:4px 6px 0}
+.dp{position:relative;width:150px;height:150px;justify-self:end}
+.dp button{position:absolute;width:52px;height:52px;background:#16181b;border:0;color:#7c8088;font-size:18px;box-shadow:0 3px 0 #000,inset 0 1px 0 #ffffff14}
+.dp button:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.dp .u{left:49px;top:0;border-radius:8px 8px 2px 2px}.dp .d{left:49px;bottom:0;border-radius:2px 2px 8px 8px}
+.dp .l{left:0;top:49px;border-radius:8px 2px 2px 8px}.dp .r{right:0;top:49px;border-radius:2px 8px 8px 2px}
+.dp::after{content:"";position:absolute;left:49px;top:49px;width:52px;height:52px;background:#16181b}
+.ab{display:flex;flex-direction:column;align-items:center;gap:6px;color:#9aa0a8;font-size:11px}
+.ab button{width:66px;height:66px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#f06a5f,var(--acc) 60%,#a92d24);box-shadow:0 4px 0 #6d1c16,0 6px 12px #0006;color:#fff;font-size:12px}
+.ab button:active{transform:translateY(3px);box-shadow:0 1px 0 #6d1c16}
+@media(max-height:640px){.dp{width:126px;height:126px}.dp button,.dp::after{width:44px;height:44px}.dp .u,.dp .d,.dp::after{left:41px}.dp .l,.dp .r,.dp::after{top:41px}.ab button{width:56px;height:56px}}
+</style>
+  <div class="pad">
+    <div class="ab"><button id="pb" aria-label="Pauza">II</button><span>pauza</span></div>
+    <div class="dp">
+      <button class="u" data-d="0,-1" aria-label="Góra">▲</button>
+      <button class="l" data-d="-1,0" aria-label="Lewo">◀</button>
+      <button class="r" data-d="1,0" aria-label="Prawo">▶</button>
+      <button class="d" data-d="0,1" aria-label="Dół">▼</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+const N=18, SPEEDS=[170,120,80];
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),scr=document.getElementById('scr');
+const ov=document.getElementById('ov'),ovT=document.getElementById('ovT'),ovP=document.getElementById('ovP');
+const scEl=document.getElementById('sc'),hiEl=document.getElementById('hi');
+const store={get(k,d){try{const v=localStorage.getItem('snake.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('snake.'+k,JSON.stringify(v))}catch(e){}}};
+let speed=store.get('speed',1),walls=store.get('walls',1),best=store.get('best',{});
+let snake,dir,queue,food,score,state='menu',acc=0,last=0,step,flash=0;
+const bestKey=()=>speed+'_'+walls;
+function syncOpts(){
+  for(const b of document.querySelectorAll('#spd button'))b.setAttribute('aria-pressed',+b.dataset.v===speed);
+  for(const b of document.querySelectorAll('#wal button'))b.setAttribute('aria-pressed',+b.dataset.v===walls);
+  hiEl.textContent=best[bestKey()]||0;
+}
+function placeFood(){
+  const free=[];const occ=new Set(snake.map(p=>p.x+','+p.y));
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!occ.has(x+','+y))free.push({x,y});
+  food=free.length?free[Math.random()*free.length|0]:null;
+}
+function reset(){
+  const m=N>>1;snake=[{x:m,y:m},{x:m-1,y:m},{x:m-2,y:m}];
+  dir={x:1,y:0};queue=[];score=0;scEl.textContent=0;step=SPEEDS[speed];placeFood();
+}
+function start(){reset();state='run';ov.hidden=true;acc=0;last=performance.now();}
+function show(t,p){ovT.textContent=t;ovP.textContent=p;ov.hidden=false;document.getElementById('go').textContent=state==='pause'?'dalej':'graj';}
+function turn(x,y){
+  if(state==='pause'){resume();}
+  if(state!=='run')return;
+  const ref=queue.length?queue[queue.length-1]:dir;
+  if((x===-ref.x&&y===-ref.y)||(x===ref.x&&y===ref.y))return;
+  if(queue.length<3)queue.push({x,y});
+}
+function pause(){if(state==='run'){state='pause';show('PAUZA','dotknij, żeby grać dalej');}else if(state==='pause')resume();}
+function resume(){state='run';ov.hidden=true;last=performance.now();acc=0;}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function tick(){
+  if(queue.length)dir=queue.shift();
+  let h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  if(!walls){h.x=(h.x+N)%N;h.y=(h.y+N)%N;}
+  const eat=food&&h.x===food.x&&h.y===food.y;
+  const body=eat?snake:snake.slice(0,-1);
+  if(h.x<0||h.y<0||h.x>=N||h.y>=N||body.some(p=>p.x===h.x&&p.y===h.y))return over();
+  snake.unshift(h);
+  if(eat){score++;scEl.textContent=score;flash=1;buzz(15);step=Math.max(SPEEDS[speed]*0.6,step-1.5);placeFood();if(!food)return over(true);}
+  else snake.pop();
+}
+function over(win){
+  state='over';buzz([40,40,80]);
+  const k=bestKey(),rec=score>(best[k]||0);
+  if(rec){best[k]=score;store.set('best',best);hiEl.textContent=score;}
+  show(win?'WYGRANA!':'KONIEC',`wynik: ${score}`+(rec&&score?' · nowy rekord!':''));
+}
+let W=0,dpr=1;
+function size(){dpr=Math.min(window.devicePixelRatio||1,3);W=scr.clientWidth;cv.width=Math.round(W*dpr);cv.height=Math.round(W*dpr);draw();}
+const ro=new ResizeObserver(size);ro.observe(scr);
+function cell(x,y,c,pad,r){
+  const s=W/N;cx.fillStyle=c;const p=s*pad;
+  cx.beginPath();cx.roundRect(x*s+p,y*s+p,s-2*p,s-2*p,r*s);cx.fill();
+}
+function draw(){
+  if(!W)return;
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  cx.fillStyle='#c4cf9a';cx.fillRect(0,0,W,W);
+  const s=W/N;cx.fillStyle='#b9c48e';
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if((x+y)&1)cx.fillRect(x*s,y*s,s,s);
+  if(!snake)return;
+  if(walls){cx.strokeStyle='#27331c';cx.lineWidth=3;cx.strokeRect(1.5,1.5,W-3,W-3);}
+  if(food){
+    const pulse=0.18+0.05*Math.sin(performance.now()/180);
+    cell(food.x,food.y,'#27331c',pulse,0.5);
+  }
+  for(let i=snake.length-1;i>=0;i--){
+    const p=snake[i];cell(p.x,p.y,i===0?'#1a2412':(i&1?'#27331c':'#33422a'),0.06,0.22);
+  }
+  const h=snake[0];cx.fillStyle='#c4cf9a';
+  const e=s*0.12,cxh=h.x*s+s/2,cyh=h.y*s+s/2,ox=dir.y*s*0.2,oy=dir.x*s*0.2,fx=dir.x*s*0.15,fy=dir.y*s*0.15;
+  for(const k of [1,-1]){cx.beginPath();cx.arc(cxh+fx+ox*k,cyh+fy+oy*k,e,0,7);cx.fill();}
+  if(flash>0){cx.fillStyle=`rgba(39,51,28,${flash*0.12})`;cx.fillRect(0,0,W,W);flash=Math.max(0,flash-0.08);}
+}
+function loop(t){
+  if(state==='run'){acc+=t-last;last=t;let n=0;while(acc>=step&&state==='run'&&n++<5){acc-=step;tick();}}
+  draw();requestAnimationFrame(loop);
+}
+// sterowanie: przesunięcia palcem
+let sx=0,sy=0,tracking=false;
+document.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY;tracking=true;},{passive:true});
+document.addEventListener('pointermove',e=>{
+  if(!tracking)return;const dx=e.clientX-sx,dy=e.clientY-sy,th=22;
+  if(Math.abs(dx)<th&&Math.abs(dy)<th)return;
+  if(Math.abs(dx)>Math.abs(dy))turn(Math.sign(dx),0);else turn(0,Math.sign(dy));
+  sx=e.clientX;sy=e.clientY;
+},{passive:true});
+document.addEventListener('pointerup',()=>tracking=false);
+document.addEventListener('pointercancel',()=>tracking=false);
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+// krzyżak
+for(const b of document.querySelectorAll('.dp button'))b.addEventListener('pointerdown',e=>{e.preventDefault();const[x,y]=b.dataset.d.split(',').map(Number);turn(x,y);});
+document.getElementById('pb').addEventListener('click',()=>{if(state==='menu'||state==='over')start();else pause();});
+document.getElementById('go').addEventListener('click',()=>{state==='pause'?resume():start();});
+ov.addEventListener('click',e=>{if(state==='pause'&&!e.target.closest('button'))resume();});
+// opcje
+document.getElementById('spd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.v;store.set('speed',speed);syncOpts();});
+document.getElementById('wal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;walls=+b.dataset.v;store.set('walls',walls);syncOpts();});
+// klawiatura
+const K={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
+document.addEventListener('keydown',e=>{
+  if(K[e.key]){e.preventDefault();if(state==='menu'||state==='over')start();turn(...K[e.key]);}
+  else if(e.key===' '||e.key==='p'){e.preventDefault();if(state==='menu'||state==='over')start();else pause();}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='run')pause();});
+syncOpts();reset();state='menu';size();requestAnimationFrame(t=>{last=t;loop(t);});
+}
+</script>
+<script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
