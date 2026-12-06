@@ -43,7 +43,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .ov[hidden]{display:none}
 .ov h1{margin:0;font-size:clamp(30px,10vw,44px);line-height:1.05;font-weight:700}
 .ov p{margin:0;font-size:13px}
-.opts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.opts[hidden]{display:none}.opts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .opts button{background:none;border:2px solid var(--px);color:var(--px);padding:8px 10px;min-height:40px;border-radius:4px;font-size:13px}
 .opts button[aria-pressed=true]{background:var(--px);color:var(--lcd)}
 .go{background:var(--px)!important;color:var(--lcd)!important;border:0;padding:12px 22px;min-height:46px;border-radius:4px;font-size:16px}
@@ -91,7 +91,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 </div>
 <script>
 {
-const N=18, SPEEDS=[170,120,80];
+const N=18, SPEEDS=[230,140,75];
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),scr=document.getElementById('scr');
 const ov=document.getElementById('ov'),ovT=document.getElementById('ovT'),ovP=document.getElementById('ovP');
 const scEl=document.getElementById('sc'),hiEl=document.getElementById('hi');
@@ -114,7 +114,7 @@ function reset(){
   dir={x:1,y:0};queue=[];score=0;scEl.textContent=0;step=SPEEDS[speed];placeFood();
 }
 function start(){reset();state='run';ov.hidden=true;acc=0;last=performance.now();}
-function show(t,p){ovT.textContent=t;ovP.textContent=p;ov.hidden=false;document.getElementById('go').textContent=state==='pause'?'dalej':'graj';}
+function show(t,p){document.getElementById('wal').hidden=state==='pause';ovT.textContent=t;ovP.textContent=p;ov.hidden=false;document.getElementById('go').textContent=state==='pause'?'dalej':'graj';}
 function turn(x,y){
   if(state==='pause'){resume();}
   if(state!=='run')return;
@@ -191,7 +191,7 @@ document.getElementById('pb').addEventListener('click',()=>{if(state==='menu'||s
 document.getElementById('go').addEventListener('click',()=>{state==='pause'?resume():start();});
 ov.addEventListener('click',e=>{if(state==='pause'&&!e.target.closest('button'))resume();});
 // opcje
-document.getElementById('spd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.v;store.set('speed',speed);syncOpts();});
+document.getElementById('spd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=step/SPEEDS[speed];speed=+b.dataset.v;step=SPEEDS[speed]*r;store.set('speed',speed);syncOpts();});
 document.getElementById('wal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;walls=+b.dataset.v;store.set('walls',walls);syncOpts();});
 // klawiatura
 const K={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
